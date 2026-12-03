@@ -50,14 +50,23 @@ const NAV = [
 
 export function PendulaApp() {
   const [ready, setReady] = useState(false);
+  const [storageError, setStorageError] = useState(false);
   const theme = usePendula((s) => s.theme);
   const db = usePendula((s) => s.db);
   const session = usePendula((s) => s.session);
 
   useEffect(() => {
     const finish = () => setReady(true);
-    const unsub = usePendula.persist.onFinishHydration(finish);
-    if (usePendula.persist.hasHydrated()) finish();
+    const persistence = usePendula.persist;
+    if (!persistence) { setStorageError(true); return; }
+    const unsub = persistence.onFinishHydration(finish);
+    if (persistence.hasHydrated()) finish();
+    else {
+      const timeout = window.setTimeout(() => {
+        if (!persistence.hasHydrated()) setStorageError(true);
+      }, 5000);
+      return () => { unsub(); window.clearTimeout(timeout); };
+    }
     return unsub;
   }, []);
 
@@ -65,6 +74,9 @@ export function PendulaApp() {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme, ready]);
 
+  if (!ready && storageError) {
+    return <main className="grid min-h-screen place-items-center bg-paper p-6"><section className="panel max-w-md p-6"><h1 className="display text-2xl">Unable to open saved programme data</h1><p className="mt-3 text-muted">Check that browser storage is enabled, then retry. Do not clear browser data: it may contain your programme records.</p><button type="button" className="btn mt-4" onClick={() => window.location.reload()}>Retry</button></section></main>;
+  }
   if (!ready) {
     return (
       <main className="grid min-h-screen place-items-center bg-brand text-on-brand">
