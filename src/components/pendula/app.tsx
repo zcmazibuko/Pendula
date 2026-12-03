@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   Bell,
   BookMarked,
@@ -21,11 +21,17 @@ import { formatSaLong, isoDate } from "@/lib/pendula/calendar";
 import { integrityOk, learnerLabel } from "@/lib/pendula/engine";
 import { usePendula } from "@/lib/pendula/store";
 import type { Session } from "@/lib/pendula/types";
-import { Insights, Manuals, Reports, SettingsView } from "./more";
-import { Approvals, Bank } from "./money";
-import { Assessments, Attendance, Reading } from "./operate";
-import { Learners } from "./people";
-import { Today } from "./today";
+const Insights = lazy(() => import("./more").then((m) => ({ default: m.Insights })));
+const Manuals = lazy(() => import("./more").then((m) => ({ default: m.Manuals })));
+const Reports = lazy(() => import("./more").then((m) => ({ default: m.Reports })));
+const SettingsView = lazy(() => import("./more").then((m) => ({ default: m.SettingsView })));
+const Approvals = lazy(() => import("./money").then((m) => ({ default: m.Approvals })));
+const Bank = lazy(() => import("./money").then((m) => ({ default: m.Bank })));
+const Assessments = lazy(() => import("./operate").then((m) => ({ default: m.Assessments })));
+const Attendance = lazy(() => import("./operate").then((m) => ({ default: m.Attendance })));
+const Reading = lazy(() => import("./operate").then((m) => ({ default: m.Reading })));
+const Learners = lazy(() => import("./people").then((m) => ({ default: m.Learners })));
+const Today = lazy(() => import("./today").then((m) => ({ default: m.Today })));
 import { Field, Mark } from "./ui";
 
 const NAV = [
@@ -144,7 +150,7 @@ function Setup() {
                   <input className="field" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
                 </Field>
                 <Field label="4-digit administrator PIN">
-                  <input className="field" inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} />
+                  <input className="field" type="password" autoComplete="new-password" inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} />
                 </Field>
               </div>
               <button type="button" className="btn mt-5" onClick={() => (adminName.trim() && pin.length === 4 ? setStep(1) : toast.error("Enter your name and a 4-digit PIN"))}>
@@ -294,7 +300,7 @@ function Shell() {
   const [who, setWho] = useState(false);
   const items = NAV.filter((item) => (item.roles as readonly string[]).includes(session.role));
   const unread = db.notifications.filter((n) => n.audience === session.role && !n.read).length;
-  const sound = integrityOk(db);
+  const sound = useMemo(() => integrityOk(db), [db]);
 
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -341,7 +347,7 @@ function Shell() {
             <p className="truncate text-sm text-muted">{db.org.name}</p>
             <p className="truncate font-semibold">{identity}</p>
           </div>
-          <button type="button" className="btn btn-ghost px-3" aria-label="Notifications" onClick={() => { setNav("insights"); markNoticesRead(); }}>
+          <button type="button" className="btn btn-ghost px-3" aria-label="Notifications" onClick={() => { if (session.role === "admin" || session.role === "teacher") setNav("insights"); else toast.info("No staff insights available for this role."); markNoticesRead(); }}>
             <Bell className="size-4" />
             {unread ? <span className="text-sm">{unread}</span> : null}
           </button>
@@ -368,6 +374,7 @@ function Shell() {
           <p className="bg-gold-soft px-4 py-2 text-sm">Rewards are paused. Attendance and marks can still be recorded. Points post after an administrator approves the policy.</p>
         ) : null}
         <main className="px-3 py-4 pb-24 sm:px-6 lg:pb-8">
+          <Suspense fallback={<p role="status" className="p-4 text-muted">Loading section…</p>}>
           {nav === "today" ? <Today /> : null}
           {nav === "learners" || nav === "learner" ? <Learners /> : null}
           {nav === "attendance" ? <Attendance /> : null}
@@ -375,10 +382,11 @@ function Shell() {
           {nav === "reading" ? <Reading /> : null}
           {nav === "bank" ? <Bank /> : null}
           {nav === "approvals" ? <Approvals /> : null}
-          {nav === "insights" ? <Insights /> : null}
+          {nav === "insights" && (session.role === "admin" || session.role === "teacher") ? <Insights /> : null}
           {nav === "reports" ? <Reports /> : null}
           {nav === "manuals" ? <Manuals /> : null}
-          {nav === "settings" ? <SettingsView /> : null}
+          {nav === "settings" && session.role === "admin" ? <SettingsView /> : null}
+          </Suspense>
         </main>
       </div>
       <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card lg:hidden" aria-label="Mobile">
@@ -403,11 +411,12 @@ function Shell() {
                 {item.label}
               </button>
             ))}
-            <button type="button" className="nav-btn text-ink" onClick={() => { setWho(true); setMore(false); }}>View as</button>
+            {(session.role === "admin" || session.returnStaffId) && <button type="button" className="nav-btn text-ink" onClick={() => { setWho(true); setMore(false); }}>View as</button>}
+            {session.returnStaffId && <button type="button" className="nav-btn text-ink" onClick={() => { returnToAdmin(); setMore(false); }}>Return to administrator</button>}
           </div>
         </div>
       ) : null}
-      {who ? <Who onClose={() => setWho(false)} onPick={(next) => { previewRole(next); setWho(false); }} /> : null}
+      {who && (session.role === "admin" || session.returnStaffId) ? <Who onClose={() => setWho(false)} onPick={(next) => { previewRole(next); setWho(false); }} /> : null}
     </div>
   );
 }
