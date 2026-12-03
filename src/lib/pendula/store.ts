@@ -151,7 +151,9 @@ export const usePendula = create<PendulaState>()(
             founderStaff.pin = founder.pin;
             founderStaff.email = founder.email;
           }
-          if (!input.approveInterest) db.org.policy.interest.approved = false;
+          db.org.rewardsLive = input.approveRewards;
+          db.org.policy.approved = input.approveRewards;
+          db.org.policy.interest.approved = input.approveInterest;
         }
         set({
           db: commit(db),
