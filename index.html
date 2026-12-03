@@ -6,9 +6,6 @@
   <meta name="theme-color" content="#0c2959">
   <meta name="description" content="PENdula learner incentives, points banking and achievements">
   <title>PENdula · PEN Youth</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -27,15 +24,14 @@
         <div class="topbar-left"><button class="icon-button mobile-menu" data-action="menu" aria-label="Open menu">☰</button><div class="breadcrumb"><span>PEN Youth</span><i>/</i><strong id="crumb">Overview</strong></div></div>
         <div class="topbar-actions"><div class="connection-status" id="connection-status"><span class="status-dot"></span><span>Connecting…</span></div><button class="icon-button notification-button" data-action="birthdays" aria-label="Birthday reminders">♧<b id="birthday-count">0</b></button><button class="avatar" id="top-avatar" data-action="profile" aria-label="Open profile">N</button></div>
       </header>
-      <section id="page" class="page-content"></section>
+      <section id="page" class="page-content"><div class="panel loading-panel" role="status" aria-live="polite"><strong>Opening PENdula…</strong><p>Preparing secure cloud sign-in.</p></div></section>
     </main>
   </div>
   <div id="modal-root"></div>
   <div id="toast-root" aria-live="polite"></div>
 
-  <script src="config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="app.js?v=20261202-ai1"></script>
+  <script defer src="config.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="app.js?v=20261203-faststart"></script>
 </body>
 </html>
